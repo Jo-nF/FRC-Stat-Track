@@ -194,5 +194,73 @@ tbody tr:hover {
 @media (max-width: 720px) {
   .toolbar {
     grid-template-columns: 1fr;
+}
+    
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  min-width: 680px;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: left;
+  padding: 13px 14px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.col-num {
+  width: 90px;
+}
+
+.col-name {
+  width: 240px;
+}
+
+.col-country {
+  width: 120px;
+}
+
+.col-count {
+  width: 100px;
+}
+
+.col-years {
+  width: auto;
+}
+
+tbody td {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  vertical-align: top;
+  font-size: 0.93rem;
+  overflow-wrap: anywhere;
+}
+
+/* Draggable resize handle */
+.col-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.col-resizer:hover,
+.col-resizer.resizing {
+  background: rgba(255, 255, 255, 0.45);
   }
 }
