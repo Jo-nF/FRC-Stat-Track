@@ -10,10 +10,14 @@ const resetBtn = document.getElementById('resetBtn');
 const resultsCount = document.getElementById('resultsCount');
 
 fetch('teams.json')
-  .then(res => {
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
+    .then(data => {
+    teams = Array.isArray(data) ? data : [];
+    populateCountries(teams);
+    updateSortIndicators();
+    initColumnResizing();
+    renderTable();
   })
+
   .then(data => {
     teams = Array.isArray(data) ? data : [];
     populateCountries(teams);
@@ -124,4 +128,47 @@ document.querySelectorAll('th[data-sort]').forEach(th => {
     updateSortIndicators();
     renderTable();
   });
+
+function initColumnResizing() {
+  const headers = document.querySelectorAll('thead th');
+
+  headers.forEach(th => {
+    // Avoid adding duplicate handles if called again
+    if (th.querySelector('.col-resizer')) return;
+
+    const resizer = document.createElement('div');
+    resizer.className = 'col-resizer';
+    th.appendChild(resizer);
+
+    resizer.addEventListener('click', e => {
+      // Prevent triggering a column sort when clicking the drag handle
+      e.stopPropagation();
+    });
+
+    resizer.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      e.preventDefault();
+
+      const startX = e.clientX;
+      const startWidth = th.getBoundingClientRect().width;
+      resizer.classList.add('resizing');
+
+      const onPointerMove = moveEvent => {
+        const delta = moveEvent.clientX - startX;
+        const newWidth = Math.max(70, startWidth + delta);
+        th.style.width = `${newWidth}px`;
+      };
+
+      const onPointerUp = () => {
+        resizer.classList.remove('resizing');
+        document.removeEventListener('pointermove', onPointerMove);
+        document.removeEventListener('pointerup', onPointerUp);
+      };
+
+      document.addEventListener('pointermove', onPointerMove);
+      document.addEventListener('pointerup', onPointerUp);
+    });
+  });
+}
+
 });
