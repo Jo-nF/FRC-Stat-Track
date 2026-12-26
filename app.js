@@ -9,13 +9,54 @@ const minWorldsFilter = document.getElementById('minWorldsFilter');
 const resetBtn = document.getElementById('resetBtn');
 const resultsCount = document.getElementById('resultsCount');
 
+function initColumnResizing() {
+  const headers = document.querySelectorAll('thead th');
+
+  headers.forEach(th => {
+    if (th.querySelector('.col-resizer')) return;
+
+    const resizer = document.createElement('div');
+    resizer.className = 'col-resizer';
+    th.appendChild(resizer);
+
+    resizer.addEventListener('click', e => {
+      e.stopPropagation();
+    });
+
+    resizer.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      e.preventDefault();
+
+      const startX = e.clientX;
+      const startWidth = th.getBoundingClientRect().width;
+      resizer.classList.add('resizing');
+
+      const onPointerMove = moveEvent => {
+        const delta = moveEvent.clientX - startX;
+        const newWidth = Math.max(70, startWidth + delta);
+        th.style.width = `${newWidth}px`;
+      };
+
+      const onPointerUp = () => {
+        resizer.classList.remove('resizing');
+        document.removeEventListener('pointermove', onPointerMove);
+        document.removeEventListener('pointerup', onPointerUp);
+      };
+
+      document.addEventListener('pointermove', onPointerMove);
+      document.addEventListener('pointerup', onPointerUp);
+    });
+  });
+}
+
+
 fetch('teams.json')
     .then(data => {
-    teams = Array.isArray(data) ? data : [];
-    populateCountries(teams);
-    updateSortIndicators();
-    initColumnResizing();
-    renderTable();
+        teams = Array.isArray(data) ? data : [];
+        populateCountries(teams);
+        updateSortIndicators();
+        initColumnResizing();
+        renderTable();
   })
 
   .then(data => {
