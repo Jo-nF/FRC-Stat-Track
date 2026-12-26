@@ -7,32 +7,54 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>FRC Worlds Appearance Tracker</h1>
-    <p>Search and sort worldwide FIRST Robotics Competition teams by Championship appearances.</p>
-  </header>
+  <div class="container">
+    <header class="site-header">
+      <h1>FRC Worlds Appearance Tracker</h1>
+      <p class="subtitle">Search, filter, and sort worldwide FIRST Robotics Competition teams by Championship appearances.</p>
+    </header>
 
-  <main>
-    <div class="controls">
-      <input type="text" id="searchInput" placeholder="Search by team # or name...">
-      <select id="countryFilter">
+    <section class="toolbar" aria-label="Search and filter controls">
+      <input type="search" id="searchInput" placeholder="Search by team # or name..." aria-label="Search by team number or name">
+
+      <select id="countryFilter" aria-label="Filter by country">
         <option value="all">All Countries</option>
       </select>
+
+      <select id="minWorldsFilter" aria-label="Filter by minimum Worlds appearances">
+        <option value="0">Any Worlds Count</option>
+        <option value="1">1+ Worlds</option>
+        <option value="5">5+ Worlds</option>
+        <option value="10">10+ Worlds</option>
+        <option value="15">15+ Worlds</option>
+      </select>
+
+      <button type="button" id="resetBtn" class="btn-secondary">Reset</button>
+    </section>
+
+    <div class="status-bar">
+      <span id="resultsCount">Showing 0 teams</span>
     </div>
 
-    <table>
-      <thead>
-        <tr>
-          <th data-sort="team">Team # ↕</th>
-          <th data-sort="name">Team Name ↕</th>
-          <th data-sort="country">Country ↕</th>
-          <th data-sort="worlds_count">Worlds Count ↕</th>
-          <th>Years</th>
-        </tr>
-      </thead>
-      <tbody id="teamTableBody"></tbody>
-    </table>
-  </main>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-num" data-sort="team">Team # <span class="sort-indicator"></span></th>
+            <th class="col-name" data-sort="name">Team Name <span class="sort-indicator"></span></th>
+            <th class="col-country" data-sort="country">Country <span class="sort-indicator"></span></th>
+            <th class="col-count" data-sort="worlds_count">Worlds <span class="sort-indicator"></span></th>
+            <th class="col-years">Championship Years</th>
+          </tr>
+        </thead>
+        <tbody id="teamTableBody"></tbody>
+      </table>
+    </div>
+
+    <footer class="site-footer">
+      <span>FRC Worlds Appearance Tracker</span>
+      <span>Data from <a href="https://www.thebluealliance.com/" target="_blank" rel="noopener noreferrer">The Blue Alliance</a></span>
+    </footer>
+  </div>
 
   <script src="app.js"></script>
 </body>
