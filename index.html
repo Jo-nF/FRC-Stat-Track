@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FRC Worlds Appearance Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>FRC Worlds Appearance Tracker</h1>
+    <p>Search and sort worldwide FIRST Robotics Competition teams by Championship appearances.</p>
+  </header>
+
+  <main>
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="Search by team # or name...">
+      <select id="countryFilter">
+        <option value="all">All Countries</option>
+      </select>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th data-sort="team">Team # ↕</th>
+          <th data-sort="name">Team Name ↕</th>
+          <th data-sort="country">Country ↕</th>
+          <th data-sort="worlds_count">Worlds Count ↕</th>
+          <th>Years</th>
+        </tr>
+      </thead>
+      <tbody id="teamTableBody"></tbody>
+    </table>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
