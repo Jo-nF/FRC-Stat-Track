@@ -1,6 +1,8 @@
 let teams = [];
 let sortKey = 'worlds_count';
 let sortAsc = false;
+let currentPage = 1;
+let pageSize = 100;
 
 const tableBody = document.getElementById('teamTableBody');
 const searchInput = document.getElementById('searchInput');
@@ -8,6 +10,12 @@ const countryFilter = document.getElementById('countryFilter');
 const minWorldsFilter = document.getElementById('minWorldsFilter');
 const resetBtn = document.getElementById('resetBtn');
 const resultsCount = document.getElementById('resultsCount');
+const pageSizeSelect = document.getElementById('pageSize');
+const pageStatus = document.getElementById('pageStatus');
+const firstPageBtn = document.getElementById('firstPageBtn');
+const prevPageBtn = document.getElementById('prevPageBtn');
+const nextPageBtn = document.getElementById('nextPageBtn');
+const lastPageBtn = document.getElementById('lastPageBtn');
 const sortHeaders = document.querySelectorAll('th[data-sort]');
 
 function escapeHtml(value) {
@@ -60,13 +68,25 @@ function renderTable() {
       && Number(team.worlds_count || 0) >= minWorlds;
   }).sort(compareTeams);
 
-  resultsCount.textContent = `Showing ${filtered.length} of ${teams.length} teams`;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  currentPage = Math.min(currentPage, pageCount);
+  const startIndex = (currentPage - 1) * pageSize;
+  const pageTeams = filtered.slice(startIndex, startIndex + pageSize);
+  const firstResult = filtered.length ? startIndex + 1 : 0;
+  const lastResult = Math.min(startIndex + pageSize, filtered.length);
+
+  resultsCount.textContent = filtered.length
+    ? `Showing ${firstResult}–${lastResult} of ${filtered.length} matching teams (${teams.length} total)`
+    : `Showing 0 of 0 matching teams (${teams.length} total)`;
+  pageStatus.textContent = `Page ${currentPage} of ${pageCount}`;
+  firstPageBtn.disabled = prevPageBtn.disabled = currentPage <= 1;
+  nextPageBtn.disabled = lastPageBtn.disabled = currentPage >= pageCount;
   if (filtered.length === 0) {
     tableBody.innerHTML = '<tr><td colspan="5" class="empty-state">No matching teams found.</td></tr>';
     return;
   }
 
-  tableBody.innerHTML = filtered.map(team => {
+  tableBody.innerHTML = pageTeams.map(team => {
     const years = Array.isArray(team.years) ? team.years : [];
     const chips = years.map(year => `<span class="year-chip">${escapeHtml(year)}</span>`).join('');
     return `<tr>
@@ -132,13 +152,31 @@ async function loadTeams() {
   }
 }
 
-searchInput.addEventListener('input', renderTable);
-countryFilter.addEventListener('change', renderTable);
-minWorldsFilter.addEventListener('change', renderTable);
+let searchTimer;
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    currentPage = 1;
+    renderTable();
+  }, 120);
+});
+countryFilter.addEventListener('change', () => { currentPage = 1; renderTable(); });
+minWorldsFilter.addEventListener('change', () => { currentPage = 1; renderTable(); });
+pageSizeSelect.addEventListener('change', () => {
+  pageSize = Number(pageSizeSelect.value) || 100;
+  currentPage = 1;
+  renderTable();
+});
+firstPageBtn.addEventListener('click', () => { currentPage = 1; renderTable(); });
+prevPageBtn.addEventListener('click', () => { currentPage = Math.max(1, currentPage - 1); renderTable(); });
+nextPageBtn.addEventListener('click', () => { currentPage += 1; renderTable(); });
+lastPageBtn.addEventListener('click', () => { currentPage = Number.MAX_SAFE_INTEGER; renderTable(); });
 resetBtn.addEventListener('click', () => {
   searchInput.value = '';
   countryFilter.value = 'all';
   minWorldsFilter.value = '0';
+  pageSize = Number(pageSizeSelect.value) || 100;
+  currentPage = 1;
   renderTable();
 });
 
@@ -149,6 +187,7 @@ function sortByHeader(header) {
     sortKey = key;
     sortAsc = key !== 'worlds_count';
   }
+  currentPage = 1;
   updateSortIndicators();
   renderTable();
 }
