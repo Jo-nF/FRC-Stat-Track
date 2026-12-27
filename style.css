@@ -57,7 +57,8 @@ thead th:focus-visible, .col-resizer:focus-visible {
 
 .btn-secondary { cursor: pointer; font-weight: 500; background: #f8fafc; }
 .btn-secondary:hover { background: #eef2f6; }
-.status-bar { margin: 12px 4px; font-size: .9rem; color: var(--muted); }
+.status-bar { display: flex; justify-content: space-between; gap: 10px; margin: 12px 4px; font-size: .9rem; color: var(--muted); }
+.table-hint { color: var(--muted); }
 .pagination {
   display: flex;
   align-items: center;
@@ -107,6 +108,8 @@ thead th[data-sort]:hover { background: var(--accent-hover); }
 
 tbody td { padding: 12px 14px; border-top: 1px solid var(--border); vertical-align: top; font-size: .93rem; overflow-wrap: anywhere; }
 tbody tr:hover { background: var(--row-hover); }
+.team-row { cursor: pointer; }
+.team-row:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 .years-list { display: flex; flex-wrap: wrap; gap: 5px; }
 .year-chip { display: inline-block; padding: 2px 7px; font-size: .8rem; font-variant-numeric: tabular-nums; background: var(--chip-bg); color: var(--chip-text); border-radius: 999px; }
 .empty-state { padding: 28px 16px; text-align: center; color: var(--muted); }
@@ -116,12 +119,45 @@ tbody tr:hover { background: var(--row-hover); }
 .col-resizer { position: absolute; top: 0; right: 0; z-index: 2; width: 9px; height: 100%; cursor: col-resize; touch-action: none; }
 .col-resizer:hover, .col-resizer.resizing { background: rgba(255, 255, 255, .45); }
 
+.team-page { max-width: 1020px; }
+.back-link { display: inline-block; margin-bottom: 20px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
+.team-header { margin-bottom: 22px; }
+.team-kicker { margin: 0 0 4px; color: var(--muted); font-size: .82rem; font-weight: 700; letter-spacing: .08em; }
+.team-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.summary-card, .detail-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 2px 8px rgba(16, 24, 40, .04); }
+.summary-card { display: flex; flex-direction: column; gap: 5px; padding: 16px; min-width: 0; }
+.summary-label { color: var(--muted); font-size: .83rem; }
+.summary-card strong { overflow-wrap: anywhere; font-size: 1.05rem; }
+.detail-panel { margin-top: 16px; padding: 18px; }
+.section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.section-heading h2 { margin: 0; font-size: 1.2rem; }
+.section-heading p, .chart-caption, .attendance-years { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+.chart-frame { min-height: 120px; overflow-x: auto; }
+.chart-frame svg { display: block; width: 100%; min-width: 580px; height: auto; }
+.attendance-bar { fill: #dbe3f0; }
+.attendance-bar.attended { fill: var(--accent); }
+.chart-axis { stroke: #c8d1df; stroke-width: 1.5; }
+.chart-label { fill: var(--muted); font: 12px system-ui, sans-serif; }
+.rank-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.rank-point { fill: var(--accent); stroke: white; stroke-width: 2; }
+.chart-empty { padding: 24px 12px; color: var(--muted); text-align: center; }
+.detail-table-wrap { margin-top: 14px; }
+.detail-table-wrap table { min-width: 620px; }
+.detail-table-wrap thead th { position: static; }
+.detail-table-wrap a { color: var(--accent); text-decoration: none; }
+.detail-table-wrap a:hover { text-decoration: underline; }
+.data-note { margin: 14px 0 0; padding: 12px 14px; border: 1px solid #f1d48a; border-radius: 8px; background: #fff9e9; color: #674b00; font-size: .9rem; }
+
 @media (max-width: 720px) {
   .container { padding: 20px 12px 32px; }
   .toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .toolbar input[type="search"] { grid-column: 1 / -1; }
   .toolbar select, .toolbar button { width: 100%; }
   .pagination { justify-content: center; }
+  .team-summary { grid-template-columns: 1fr; gap: 8px; }
+  .summary-card { padding: 12px 14px; }
+  .status-bar { align-items: flex-start; flex-direction: column; }
 }
 
 @media (max-width: 400px) {
