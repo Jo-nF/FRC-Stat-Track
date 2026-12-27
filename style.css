@@ -58,6 +58,20 @@ thead th:focus-visible, .col-resizer:focus-visible {
 .btn-secondary { cursor: pointer; font-weight: 500; background: #f8fafc; }
 .btn-secondary:hover { background: #eef2f6; }
 .status-bar { margin: 12px 4px; font-size: .9rem; color: var(--muted); }
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 12px 4px 0;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.pagination select { width: auto; height: 36px; }
+.page-buttons { display: flex; gap: 6px; }
+.page-buttons .btn-secondary { height: 36px; }
+.btn-secondary:disabled { opacity: .48; cursor: not-allowed; }
 
 .table-wrap {
   background: var(--surface);
@@ -107,9 +121,13 @@ tbody tr:hover { background: var(--row-hover); }
   .toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .toolbar input[type="search"] { grid-column: 1 / -1; }
   .toolbar select, .toolbar button { width: 100%; }
+  .pagination { justify-content: center; }
 }
 
 @media (max-width: 400px) {
   .toolbar { grid-template-columns: 1fr; }
   .toolbar input[type="search"] { grid-column: auto; }
+  .pagination { justify-content: flex-start; }
+  .page-buttons { width: 100%; }
+  .page-buttons .btn-secondary { flex: 1; padding: 0 8px; }
 }
