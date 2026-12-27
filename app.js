@@ -78,9 +78,11 @@ function renderTable() {
   resultsCount.textContent = filtered.length
     ? `Showing ${firstResult}–${lastResult} of ${filtered.length} matching teams (${teams.length} total)`
     : `Showing 0 of 0 matching teams (${teams.length} total)`;
-  pageStatus.textContent = `Page ${currentPage} of ${pageCount}`;
-  firstPageBtn.disabled = prevPageBtn.disabled = currentPage <= 1;
-  nextPageBtn.disabled = lastPageBtn.disabled = currentPage >= pageCount;
+  if (pageStatus) pageStatus.textContent = `Page ${currentPage} of ${pageCount}`;
+  if (firstPageBtn) firstPageBtn.disabled = currentPage <= 1;
+  if (prevPageBtn) prevPageBtn.disabled = currentPage <= 1;
+  if (nextPageBtn) nextPageBtn.disabled = currentPage >= pageCount;
+  if (lastPageBtn) lastPageBtn.disabled = currentPage >= pageCount;
   if (filtered.length === 0) {
     tableBody.innerHTML = '<tr><td colspan="5" class="empty-state">No matching teams found.</td></tr>';
     return;
@@ -135,20 +137,28 @@ function initColumnResizing() {
 }
 
 async function loadTeams() {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 20000);
   try {
-    const response = await fetch('teams.json', { cache: 'no-cache' });
+    const dataUrl = new URL('teams.json', document.baseURI);
+    const response = await fetch(dataUrl, { signal: controller.signal });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error('teams.json must contain an array.');
     teams = data.filter(team => team && typeof team === 'object');
+    // If an older index.html is deployed without pagination controls, keep it usable.
+    if (!pageSizeSelect) pageSize = Math.max(100, teams.length);
     populateCountries(teams);
     updateSortIndicators();
     renderTable();
     initColumnResizing();
   } catch (error) {
-    resultsCount.textContent = 'Could not load team data';
-    tableBody.innerHTML = '<tr><td colspan="5" class="empty-state">Could not load teams.json. Please refresh the page and try again.</td></tr>';
+    const timedOut = error.name === 'AbortError';
+    resultsCount.textContent = timedOut ? 'Team data request timed out' : 'Could not load team data';
+    tableBody.innerHTML = `<tr><td colspan="5" class="empty-state">${timedOut ? 'Loading teams.json took over 20 seconds. Check your connection, then refresh the page.' : 'Could not load teams.json. Check your connection, then refresh the page.'}</td></tr>`;
     console.error('Failed to load teams.json:', error);
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
@@ -162,20 +172,20 @@ searchInput.addEventListener('input', () => {
 });
 countryFilter.addEventListener('change', () => { currentPage = 1; renderTable(); });
 minWorldsFilter.addEventListener('change', () => { currentPage = 1; renderTable(); });
-pageSizeSelect.addEventListener('change', () => {
+pageSizeSelect?.addEventListener('change', () => {
   pageSize = Number(pageSizeSelect.value) || 100;
   currentPage = 1;
   renderTable();
 });
-firstPageBtn.addEventListener('click', () => { currentPage = 1; renderTable(); });
-prevPageBtn.addEventListener('click', () => { currentPage = Math.max(1, currentPage - 1); renderTable(); });
-nextPageBtn.addEventListener('click', () => { currentPage += 1; renderTable(); });
-lastPageBtn.addEventListener('click', () => { currentPage = Number.MAX_SAFE_INTEGER; renderTable(); });
+firstPageBtn?.addEventListener('click', () => { currentPage = 1; renderTable(); });
+prevPageBtn?.addEventListener('click', () => { currentPage = Math.max(1, currentPage - 1); renderTable(); });
+nextPageBtn?.addEventListener('click', () => { currentPage += 1; renderTable(); });
+lastPageBtn?.addEventListener('click', () => { currentPage = Number.MAX_SAFE_INTEGER; renderTable(); });
 resetBtn.addEventListener('click', () => {
   searchInput.value = '';
   countryFilter.value = 'all';
   minWorldsFilter.value = '0';
-  pageSize = Number(pageSizeSelect.value) || 100;
+  if (pageSizeSelect) pageSize = Number(pageSizeSelect.value) || 100;
   currentPage = 1;
   renderTable();
 });
