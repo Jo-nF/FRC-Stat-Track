@@ -91,7 +91,8 @@ function renderTable() {
   tableBody.innerHTML = pageTeams.map(team => {
     const years = Array.isArray(team.years) ? team.years : [];
     const chips = years.map(year => `<span class="year-chip">${escapeHtml(year)}</span>`).join('');
-    return `<tr>
+    const teamNumber = escapeHtml(team.team ?? '');
+    return `<tr class="team-row" data-team-number="${teamNumber}" tabindex="0" aria-label="View team ${teamNumber} details">
       <td><strong>${escapeHtml(team.team ?? '')}</strong></td>
       <td>${escapeHtml(team.name ?? '')}</td>
       <td>${escapeHtml(team.country || 'Unknown')}</td>
@@ -100,6 +101,24 @@ function renderTable() {
     </tr>`;
   }).join('');
 }
+
+function openTeamPage(teamNumber) {
+  window.location.href = `team.html?team=frc${encodeURIComponent(teamNumber)}`;
+}
+
+tableBody.addEventListener('click', event => {
+  if (event.target.closest('a, button, input, select, textarea')) return;
+  const row = event.target.closest('tr[data-team-number]');
+  if (row) openTeamPage(row.dataset.teamNumber);
+});
+
+tableBody.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const row = event.target.closest('tr[data-team-number]');
+  if (!row) return;
+  event.preventDefault();
+  openTeamPage(row.dataset.teamNumber);
+});
 
 function initColumnResizing() {
   document.querySelectorAll('thead th').forEach(header => {
