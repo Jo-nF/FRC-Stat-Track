@@ -50,6 +50,22 @@
       </table>
     </div>
 
+    <nav class="pagination" aria-label="Team result pages">
+      <label for="pageSize">Rows per page</label>
+      <select id="pageSize" aria-label="Rows per page">
+        <option value="50">50</option>
+        <option value="100" selected>100</option>
+        <option value="200">200</option>
+      </select>
+      <span id="pageStatus" aria-live="polite">Page 1 of 1</span>
+      <div class="page-buttons">
+        <button type="button" id="firstPageBtn" class="btn-secondary" aria-label="First page">«</button>
+        <button type="button" id="prevPageBtn" class="btn-secondary">Previous</button>
+        <button type="button" id="nextPageBtn" class="btn-secondary">Next</button>
+        <button type="button" id="lastPageBtn" class="btn-secondary" aria-label="Last page">»</button>
+      </div>
+    </nav>
+
     <footer class="site-footer">
       <span>FRC Worlds Appearance Tracker</span>
       <span>Data from <a href="https://www.thebluealliance.com/" target="_blank" rel="noopener noreferrer">The Blue Alliance</a></span>
