@@ -8,7 +8,14 @@ const tableBody = document.getElementById('teamTableBody');
 const searchInput = document.getElementById('searchInput');
 const countryFilter = document.getElementById('countryFilter');
 const minWorldsFilter = document.getElementById('minWorldsFilter');
+const worldsYearFilter = document.getElementById('worldsYearFilter');
 const resetBtn = document.getElementById('resetBtn');
+const compareBtn = document.getElementById('compareBtn');
+const comparisonPanel = document.getElementById('comparisonPanel');
+const comparisonContent = document.getElementById('comparisonContent');
+const closeComparisonBtn = document.getElementById('closeComparisonBtn');
+const clearComparisonBtn = document.getElementById('clearComparisonBtn');
+const selectedTeams = new Set();
 const resultsCount = document.getElementById('resultsCount');
 const pageSizeSelect = document.getElementById('pageSize');
 const pageStatus = document.getElementById('pageStatus');
@@ -39,6 +46,13 @@ function populateCountries(data) {
   countries.forEach(country => countryFilter.add(new Option(country, country)));
 }
 
+function populateYears(data) {
+  const years = [...new Set(data.flatMap(team => Array.isArray(team.years) ? team.years.map(Number) : []))]
+    .filter(Number.isFinite).sort((a, b) => b - a);
+  worldsYearFilter.replaceChildren(new Option('All Championship Years', 'all'));
+  years.forEach(year => worldsYearFilter.add(new Option(String(year), String(year))));
+}
+
 function updateSortIndicators() {
   sortHeaders.forEach(header => {
     const active = header.dataset.sort === sortKey;
@@ -65,6 +79,7 @@ function renderTable() {
   const query = searchInput.value.trim().toLocaleLowerCase();
   const selectedCountry = countryFilter.value;
   const minWorlds = Number(minWorldsFilter.value) || 0;
+  const selectedYear = worldsYearFilter.value;
 
   const filtered = teams.filter(team => {
     const teamNum = String(team.team ?? '');
@@ -72,7 +87,8 @@ function renderTable() {
     const country = normalizeCountry(team.country);
     return (!query || teamNum.includes(query) || teamName.includes(query))
       && (selectedCountry === 'all' || country === selectedCountry)
-      && Number(team.worlds_count || 0) >= minWorlds;
+      && Number(team.worlds_count || 0) >= minWorlds
+      && (selectedYear === 'all' || (Array.isArray(team.years) && team.years.some(year => Number(year) === Number(selectedYear))));
   }).sort(compareTeams);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -91,7 +107,7 @@ function renderTable() {
   if (nextPageBtn) nextPageBtn.disabled = currentPage >= pageCount;
   if (lastPageBtn) lastPageBtn.disabled = currentPage >= pageCount;
   if (filtered.length === 0) {
-    tableBody.innerHTML = '<tr><td colspan="5" class="empty-state">No matching teams found.</td></tr>';
+    tableBody.innerHTML = '<tr><td colspan="6" class="empty-state">No matching teams found.</td></tr>';
     return;
   }
 
@@ -99,7 +115,10 @@ function renderTable() {
     const years = Array.isArray(team.years) ? team.years : [];
     const chips = years.map(year => `<span class="year-chip">${escapeHtml(year)}</span>`).join('');
     const teamNumber = escapeHtml(team.team ?? '');
+    const isSelected = selectedTeams.has(String(team.team));
+    const selectionDisabled = selectedTeams.size >= 4 && !isSelected;
     return `<tr class="team-row" data-team-number="${teamNumber}" tabindex="0" aria-label="View team ${teamNumber} details">
+      <td class="compare-cell"><input class="compare-checkbox" type="checkbox" value="${teamNumber}" aria-label="Add team ${teamNumber} to comparison" ${isSelected ? 'checked' : ''} ${selectionDisabled ? 'disabled' : ''}></td>
       <td><strong>${escapeHtml(team.team ?? '')}</strong></td>
       <td>${escapeHtml(team.name ?? '')}</td>
       <td>${escapeHtml(normalizeCountry(team.country))}</td>
@@ -107,6 +126,46 @@ function renderTable() {
       <td><div class="years-list">${chips}</div></td>
     </tr>`;
   }).join('');
+  updateCompareButton();
+}
+
+function updateCompareButton() {
+  compareBtn.textContent = `Compare teams (${selectedTeams.size})`;
+  compareBtn.disabled = selectedTeams.size < 2;
+}
+
+function consecutiveStreak(years) {
+  let best = 0;
+  let currentRun = 0;
+  let previous = null;
+  for (const year of [...new Set(years.map(Number))].sort((a, b) => a - b)) {
+    currentRun = previous === year - 1 ? currentRun + 1 : 1;
+    best = Math.max(best, currentRun);
+    previous = year;
+  }
+  return best;
+}
+
+function renderComparison() {
+  const chosen = teams.filter(team => selectedTeams.has(String(team.team)));
+  if (chosen.length < 2) {
+    comparisonContent.innerHTML = '<p class="chart-empty">Select at least two teams to compare.</p>';
+    return;
+  }
+  const allYears = chosen.flatMap(team => Array.isArray(team.years) ? team.years.map(Number).filter(Number.isFinite) : []);
+  const attendedYears = [...new Set(allYears)].sort((a, b) => a - b);
+  const rows = chosen.map(team => {
+    const years = Array.isArray(team.years) ? team.years.map(Number) : [];
+    return `<tr><th scope="row"><a href="team.html?team=frc${encodeURIComponent(team.team)}">${escapeHtml(team.team)} · ${escapeHtml(team.name || `Team ${team.team}`)}</a></th><td>${escapeHtml(team.worlds_count ?? years.length)}</td><td>${escapeHtml(normalizeCountry(team.country))}</td><td>${years.length ? Math.min(...years) : '—'}</td><td>${years.length ? Math.max(...years) : '—'}</td><td>${consecutiveStreak(years)}</td></tr>`;
+  }).join('');
+  const attendanceRows = attendedYears.map(year => `<tr><th scope="row">${year}</th>${chosen.map(team => {
+    const attended = Array.isArray(team.years) && team.years.some(value => Number(value) === year);
+    return `<td class="attendance-mark${attended ? ' is-attended' : ''}" aria-label="Team ${escapeHtml(team.team)} ${attended ? 'attended' : 'did not attend'} ${year}">${attended ? '✓' : '—'}</td>`;
+  }).join('')}</tr>`).join('');
+  comparisonContent.innerHTML = `<div class="table-wrap comparison-summary-wrap"><table class="comparison-table"><thead><tr><th>Team</th><th>Worlds appearances</th><th>Country</th><th>First year</th><th>Most recent year</th><th>Longest streak</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <h3 class="comparison-subtitle">Attendance by year</h3>
+    <div class="table-wrap comparison-years-wrap"><table class="comparison-table comparison-years-table"><thead><tr><th scope="col">Year</th>${chosen.map(team => `<th scope="col">${escapeHtml(team.team)} · ${escapeHtml(team.name || `Team ${team.team}`)}</th>`).join('')}</tr></thead><tbody>${attendanceRows}</tbody></table></div>
+    <p class="comparison-legend">✓ attended · — no appearance listed · Longest streak counts consecutive Championship seasons.</p>`;
 }
 
 function openTeamPage(teamNumber) {
@@ -114,12 +173,27 @@ function openTeamPage(teamNumber) {
 }
 
 tableBody.addEventListener('click', event => {
+  const checkbox = event.target.closest('.compare-checkbox');
+  if (checkbox) {
+    const teamNumber = checkbox.value;
+    if (checkbox.checked && selectedTeams.size >= 4) {
+      checkbox.checked = false;
+      return;
+    }
+    if (checkbox.checked) selectedTeams.add(teamNumber);
+    else selectedTeams.delete(teamNumber);
+    updateCompareButton();
+    if (!comparisonPanel.hidden) renderComparison();
+    renderTable();
+    return;
+  }
   if (event.target.closest('a, button, input, select, textarea')) return;
   const row = event.target.closest('tr[data-team-number]');
   if (row) openTeamPage(row.dataset.teamNumber);
 });
 
 tableBody.addEventListener('keydown', event => {
+  if (event.target.closest('input, button, a, select, textarea')) return;
   if (event.key !== 'Enter' && event.key !== ' ') return;
   const row = event.target.closest('tr[data-team-number]');
   if (!row) return;
@@ -175,13 +249,14 @@ async function loadTeams() {
     // If an older index.html is deployed without pagination controls, keep it usable.
     if (!pageSizeSelect) pageSize = Math.max(100, teams.length);
     populateCountries(teams);
+    populateYears(teams);
     updateSortIndicators();
     renderTable();
     initColumnResizing();
   } catch (error) {
     const timedOut = error.name === 'AbortError';
     resultsCount.textContent = timedOut ? 'Team data request timed out' : 'Could not load team data';
-    tableBody.innerHTML = `<tr><td colspan="5" class="empty-state">${timedOut ? 'Loading teams.json took over 20 seconds. Check your connection, then refresh the page.' : 'Could not load teams.json. Check your connection, then refresh the page.'}</td></tr>`;
+    tableBody.innerHTML = `<tr><td colspan="6" class="empty-state">${timedOut ? 'Loading teams.json took over 20 seconds. Check your connection, then refresh the page.' : 'Could not load teams.json. Check your connection, then refresh the page.'}</td></tr>`;
     console.error('Failed to load teams.json:', error);
   } finally {
     clearTimeout(timeoutId);
@@ -198,6 +273,7 @@ searchInput.addEventListener('input', () => {
 });
 countryFilter.addEventListener('change', () => { currentPage = 1; renderTable(); });
 minWorldsFilter.addEventListener('change', () => { currentPage = 1; renderTable(); });
+worldsYearFilter.addEventListener('change', () => { currentPage = 1; renderTable(); });
 pageSizeSelect?.addEventListener('change', () => {
   pageSize = Number(pageSizeSelect.value) || 100;
   currentPage = 1;
@@ -211,9 +287,23 @@ resetBtn.addEventListener('click', () => {
   searchInput.value = '';
   countryFilter.value = 'all';
   minWorldsFilter.value = '0';
+  worldsYearFilter.value = 'all';
   if (pageSizeSelect) pageSize = Number(pageSizeSelect.value) || 100;
   currentPage = 1;
   renderTable();
+});
+
+compareBtn.addEventListener('click', () => {
+  comparisonPanel.hidden = false;
+  renderComparison();
+  comparisonPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+closeComparisonBtn.addEventListener('click', () => { comparisonPanel.hidden = true; });
+clearComparisonBtn.addEventListener('click', () => {
+  selectedTeams.clear();
+  updateCompareButton();
+  renderTable();
+  renderComparison();
 });
 
 function sortByHeader(header) {
