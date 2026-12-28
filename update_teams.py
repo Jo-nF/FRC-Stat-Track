@@ -62,6 +62,13 @@ def expect_type(payload, expected_type, endpoint):
     return payload
 
 
+def normalize_country(value):
+    country = str(value or "Unknown").strip()
+    if country.casefold() in {"turkey", "türkiye", "turkiye", "turkie"}:
+        return "Türkiye"
+    return country or "Unknown"
+
+
 def is_worlds_event(event):
     # TBA event types 3 and 4 are Championship Finals and Championship Divisions.
     return event.get("event_type") in (3, 4)
@@ -112,7 +119,7 @@ def build_teams_data(api_key, start_year=1992, end_year=None):
                             or f"Team {team_number}"
                         ),
                         "city": team.get("city") or "",
-                        "country": team.get("country") or "Unknown",
+                        "country": normalize_country(team.get("country")),
                         "state_prov": team.get("state_prov") or "",
                         "years_set": set(),
                         "worlds": [],
@@ -124,6 +131,7 @@ def build_teams_data(api_key, start_year=1992, end_year=None):
                 entry["state_prov"] = (
                     team.get("state_prov") or entry["state_prov"]
                 )
+                entry["country"] = normalize_country(team.get("country") or entry["country"])
 
                 # A team can appear at more than one Championship event in a season.
                 entry["years_set"].add(year)
