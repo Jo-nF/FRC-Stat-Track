@@ -150,7 +150,7 @@ function renderResults(worlds) {
           : ((Number(result.division_size) - Number(result.rank)) / (Number(result.division_size) - 1)) * 100)
         : null;
       const recordText = record && record.wins !== null
-        ? `${record.wins ?? 0}–${record.losses ?? 0}–${record.ties ?? 0}`
+        ? `${escapeHtml(record.wins ?? 0)}–${escapeHtml(record.losses ?? 0)}–${escapeHtml(record.ties ?? 0)}`
         : '—';
       const eventLabel = escapeHtml(result.event_name || result.event_key || 'Championship');
       const eventCell = result.event_key
