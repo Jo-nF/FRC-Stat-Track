@@ -189,7 +189,7 @@ function renderComparisonYearDetails(year) {
         ? (fieldSize <= 1 ? 100 : ((fieldSize - rank) / (fieldSize - 1)) * 100).toFixed(1) + '%'
         : 'Unavailable';
       const record = result.record && result.record.wins !== null
-        ? `${result.record.wins ?? 0}–${result.record.losses ?? 0}–${result.record.ties ?? 0}`
+        ? `${escapeHtml(result.record.wins ?? 0)}–${escapeHtml(result.record.losses ?? 0)}–${escapeHtml(result.record.ties ?? 0)}`
         : 'Unavailable';
       const eventName = escapeHtml(result.event_name || result.event_key || 'Championship');
       const eventLabel = result.event_key
