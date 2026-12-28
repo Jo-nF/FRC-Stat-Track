@@ -41,32 +41,35 @@ function drawAttendanceChart(years) {
 }
 
 function drawRankChart(worlds) {
-  const ranked = worlds.filter(result => Number.isFinite(Number(result.rank)) && result.rank !== null)
+  const ranked = worlds.filter(result => Number.isFinite(Number(result.rank))
+      && Number.isFinite(Number(result.division_size))
+      && result.rank !== null
+      && Number(result.division_size) > 0)
     .sort((a, b) => a.year - b.year);
   const chart = document.getElementById('rankChart');
   if (!ranked.length) {
-    chart.innerHTML = '<p class="chart-empty">Rank history will appear after the dataset is refreshed with Worlds ranking data.</p>';
+    chart.innerHTML = '<p class="chart-empty">Place out of division will appear after the dataset is refreshed with division sizes.</p>';
     return;
   }
 
   const width = 820;
   const height = 220;
-  const left = 36;
+  const left = 54;
   const right = width - 24;
   const top = 24;
   const bottom = height - 38;
   const firstYear = Math.min(...ranked.map(result => result.year));
   const lastYear = Math.max(...ranked.map(result => result.year));
-  const maxRank = Math.max(...ranked.map(result => Number(result.rank)), 1);
   const xFor = year => firstYear === lastYear ? (left + right) / 2 : left + ((year - firstYear) / (lastYear - firstYear)) * (right - left);
-  // Rank 1 is at the top; the vertical scale is the range of this team's recorded ranks.
-  const yFor = rank => top + ((Number(rank) - 1) / Math.max(1, maxRank - 1)) * (bottom - top);
-  const points = ranked.map(result => `${xFor(result.year).toFixed(1)},${yFor(result.rank).toFixed(1)}`);
+  // Normalize each placement against its own division size; 0% is first and 100% is last.
+  const placement = result => (Number(result.rank) - 1) / Math.max(1, Number(result.division_size) - 1);
+  const yFor = result => top + placement(result) * (bottom - top);
+  const points = ranked.map(result => `${xFor(result.year).toFixed(1)},${yFor(result).toFixed(1)}`);
   const line = points.length > 1 ? `<polyline points="${points.join(' ')}" class="rank-line" />` : '';
   const marks = ranked.map(result => {
     const x = xFor(result.year);
-    const y = yFor(result.rank);
-    const label = `${result.year}: rank ${result.rank}${result.event_name ? ` at ${result.event_name}` : ''}`;
+    const y = yFor(result);
+    const label = `${result.year}: ${result.rank} of ${result.division_size}${result.event_name ? ` at ${result.event_name}` : ''}`;
     return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" class="rank-point"><title>${escapeHtml(label)}</title></circle>`;
   }).join('');
   const ticks = [...new Set([firstYear, Math.round((firstYear + lastYear) / 2), lastYear])].map(year => {
@@ -74,12 +77,15 @@ function drawRankChart(worlds) {
     return `<text x="${x.toFixed(1)}" y="${height - 12}" text-anchor="middle" class="chart-label">${year}</text>`;
   }).join('');
 
-  chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Worlds division rank by year. Smaller rank is better; division sizes vary by year.">
+  chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Worlds division place per year, shown as rank out of the number of ranked teams.">
     <line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" class="chart-axis" />
     <line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" class="chart-axis" />
+    <text x="${left - 10}" y="${top + 4}" text-anchor="end" class="chart-label">1st</text>
+    <text x="${left - 10}" y="${((top + bottom) / 2) + 4}" text-anchor="end" class="chart-label">middle</text>
+    <text x="${left - 10}" y="${bottom + 4}" text-anchor="end" class="chart-label">last</text>
     ${line}${marks}${ticks}
   </svg>
-  <p class="chart-caption">Smaller rank is better. Teams may compete in divisions of different sizes across years.</p>`;
+  <p class="chart-caption">Each point is shown relative to its division size. Exact place appears in the tooltip and table.</p>`;
 }
 
 function renderResults(worlds) {
@@ -102,7 +108,7 @@ function renderResults(worlds) {
       return `<tr>
         <td>${escapeHtml(result.year)}</td>
         <td>${eventCell}</td>
-        <td>${result.rank == null ? '—' : escapeHtml(result.rank)}</td>
+        <td>${result.rank == null ? '—' : (result.division_size ? `${escapeHtml(result.rank)} of ${escapeHtml(result.division_size)}` : `${escapeHtml(result.rank)} (division size unavailable)`)}</td>
         <td>${recordText}</td>
         <td>${result.matches_played == null ? '—' : escapeHtml(result.matches_played)}</td>
       </tr>`;
