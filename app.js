@@ -158,7 +158,7 @@ function renderComparison() {
     const years = Array.isArray(team.years) ? team.years.map(Number) : [];
     return `<tr><th scope="row"><a href="team.html?team=frc${encodeURIComponent(team.team)}">${escapeHtml(team.team)} · ${escapeHtml(team.name || `Team ${team.team}`)}</a></th><td>${escapeHtml(team.worlds_count ?? years.length)}</td><td>${escapeHtml(normalizeCountry(team.country))}</td><td>${years.length ? Math.min(...years) : '—'}</td><td>${years.length ? Math.max(...years) : '—'}</td><td>${consecutiveStreak(years)}</td></tr>`;
   }).join('');
-  const attendanceRows = attendedYears.map(year => `<tr><th scope="row"><button type="button" class="comparison-year-button" data-comparison-year="${year}" aria-label="Show Worlds results for ${year}">${year}</button></th>${chosen.map(team => {
+  const attendanceRows = attendedYears.map(year => `<tr class="comparison-year-row" data-comparison-year="${year}"><th scope="row"><button type="button" class="comparison-year-button" aria-label="Show Worlds results and filter teams by ${year}">${year}</button></th>${chosen.map(team => {
     const attended = Array.isArray(team.years) && team.years.some(value => Number(value) === year);
     return `<td class="attendance-mark${attended ? ' is-attended' : ''}" aria-label="Team ${escapeHtml(team.team)} ${attended ? 'attended' : 'did not attend'} ${year}">${attended ? '✓' : '—'}</td>`;
   }).join('')}</tr>`).join('');
@@ -239,8 +239,14 @@ tableBody.addEventListener('keydown', event => {
 });
 
 comparisonContent.addEventListener('click', event => {
-  const yearButton = event.target.closest('[data-comparison-year]');
-  if (yearButton) renderComparisonYearDetails(Number(yearButton.dataset.comparisonYear));
+  const yearRow = event.target.closest('tr[data-comparison-year]');
+  if (!yearRow) return;
+  const year = Number(yearRow.dataset.comparisonYear);
+  if (!Number.isInteger(year)) return;
+  worldsYearFilter.value = String(year);
+  currentPage = 1;
+  renderTable();
+  renderComparisonYearDetails(year);
 });
 
 function initColumnResizing() {
