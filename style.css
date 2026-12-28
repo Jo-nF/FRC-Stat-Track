@@ -139,11 +139,12 @@ tbody tr:hover { background: var(--row-hover); }
 .attendance-bar.attended { fill: var(--accent); }
 .chart-axis { stroke: #c8d1df; stroke-width: 1.5; }
 .chart-label { fill: var(--muted); font: 12px system-ui, sans-serif; }
-.rank-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.rank-point { fill: var(--accent); stroke: white; stroke-width: 2; }
+.chart-grid { stroke: #e6ebf2; stroke-width: 1; }
+.rank-bar { fill: var(--accent); }
+.rank-bar:hover { fill: var(--accent-hover); }
 .chart-empty { padding: 24px 12px; color: var(--muted); text-align: center; }
 .detail-table-wrap { margin-top: 14px; }
-.detail-table-wrap table { min-width: 620px; }
+.detail-table-wrap table { min-width: 760px; }
 .detail-table-wrap thead th { position: static; }
 .detail-table-wrap a { color: var(--accent); text-decoration: none; }
 .detail-table-wrap a:hover { text-decoration: underline; }
