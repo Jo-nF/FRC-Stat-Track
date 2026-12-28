@@ -40,6 +40,24 @@ function drawAttendanceChart(years) {
   </svg>`;
 }
 
+function getAttendanceStreaks(years) {
+  const attended = [...new Set(years.map(Number).filter(Number.isInteger))].sort((a, b) => a - b);
+  let longest = 0;
+  let run = 0;
+  let previous = null;
+  for (const year of attended) {
+    run = previous === year - 1 ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    previous = year;
+  }
+
+  const currentYear = new Date().getFullYear();
+  const attendedSet = new Set(attended);
+  let current = 0;
+  for (let year = currentYear; attendedSet.has(year); year -= 1) current += 1;
+  return { longest, current };
+}
+
 function drawRankChart(worlds) {
   const ranked = worlds.filter(result => Number.isFinite(Number(result.rank))
       && Number.isFinite(Number(result.division_size))
@@ -77,9 +95,9 @@ function drawRankChart(worlds) {
     const x = left + index * slotWidth + (slotWidth - barWidth) / 2;
     const barHeight = Math.max(2, (value / 100) * (bottom - top));
     const y = bottom - barHeight;
-    const labelInside = value >= 20;
-    const labelY = labelInside ? Math.min(bottom - 6, y + 13) : Math.max(top + 12, y - 5);
-    const labelClass = labelInside ? 'rank-bar-label inside' : 'rank-bar-label';
+    // All valid bars have enough height for a compact label; keep labels inside.
+    const labelY = Math.min(bottom - 6, y + 13);
+    const labelClass = 'rank-bar-label inside';
     const label = `${result.year}: place ${result.rank} of ${result.division_size}, ${value.toFixed(1)}% percentile${result.event_name ? ` at ${result.event_name}` : ''}`;
     return `<g><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="3" class="rank-bar"><title>${escapeHtml(label)}</title></rect><text x="${(x + barWidth / 2).toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" class="${labelClass}">${Math.round(value)}%</text></g>`;
   }).join('');
@@ -95,7 +113,25 @@ function drawRankChart(worlds) {
     <line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" class="chart-axis" />
     ${bars}${ticks}
   </svg>
-  <p class="chart-caption">Percentile is the share of the division ranked below the team. Hover a bar for exact place and event.</p>`;
+  <p class="chart-caption">Division percentile is the share of the division ranked below the team. Hover a bar for exact place and event.</p>`;
+}
+
+async function loadDatasetRefreshBadge() {
+  const badge = document.getElementById('datasetRefreshBadge');
+  if (!badge) return;
+  try {
+    const response = await fetch(new URL('dataset_meta.json', document.baseURI), { cache: 'no-cache' });
+    if (!response.ok) throw new Error('metadata unavailable');
+    const metadata = await response.json();
+    const date = metadata.updated_at ? new Date(metadata.updated_at) : null;
+    badge.textContent = date && !Number.isNaN(date.getTime())
+      ? `Dataset refreshed ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date)}`
+      : 'Dataset refresh date unavailable';
+    badge.title = date ? `Last dataset refresh: ${date.toLocaleString()}` : 'Run the data update workflow to record the refresh date.';
+  } catch {
+    badge.textContent = 'Dataset refresh date unavailable';
+    badge.title = 'Run the data update workflow to record the refresh date.';
+  }
 }
 
 function renderResults(worlds) {
@@ -154,10 +190,13 @@ async function loadTeam() {
   document.getElementById('attendanceYears').textContent = years.length
     ? `Attended: ${years.join(', ')}`
     : 'No Championship appearances are listed.';
+  const streaks = getAttendanceStreaks(years);
+  document.getElementById('attendanceStreaks').innerHTML = `<span><strong>Longest streak:</strong> ${streaks.longest} ${streaks.longest === 1 ? 'year' : 'years'}</span><span><strong>Current streak:</strong> ${streaks.current} ${streaks.current === 1 ? 'year' : 'years'}</span>`;
   document.getElementById('tbaTeamLink').href = `https://www.thebluealliance.com/team/${team.team}`;
   drawAttendanceChart(years);
   drawRankChart(worlds);
   renderResults(worlds);
+  loadDatasetRefreshBadge();
 
   if (!worlds.length || !team.state_prov) {
     const note = document.getElementById('dataNote');
