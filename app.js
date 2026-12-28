@@ -238,4 +238,23 @@ sortHeaders.forEach(header => {
   });
 });
 
+async function loadDatasetRefreshBadge() {
+  const badge = document.getElementById('datasetRefreshBadge');
+  if (!badge) return;
+  try {
+    const response = await fetch(new URL('dataset_meta.json', document.baseURI), { cache: 'no-cache' });
+    if (!response.ok) throw new Error('metadata unavailable');
+    const metadata = await response.json();
+    const date = metadata.updated_at ? new Date(metadata.updated_at) : null;
+    badge.textContent = date && !Number.isNaN(date.getTime())
+      ? `Dataset refreshed ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date)}`
+      : 'Dataset refresh date unavailable';
+    badge.title = date ? `Last dataset refresh: ${date.toLocaleString()}` : 'Run the data update workflow to record the refresh date.';
+  } catch {
+    badge.textContent = 'Dataset refresh date unavailable';
+    badge.title = 'Run the data update workflow to record the refresh date.';
+  }
+}
+
 loadTeams();
+loadDatasetRefreshBadge();
