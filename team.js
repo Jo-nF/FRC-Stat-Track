@@ -1,6 +1,12 @@
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
+const normalizeCountry = value => {
+  const country = String(value || 'Unknown').trim();
+  return ['turkey', 'türkiye', 'turkiye', 'turkie'].includes(country.toLocaleLowerCase())
+    ? 'Türkiye'
+    : country || 'Unknown';
+};
 
 function drawAttendanceChart(years) {
   const startYear = 1992;
@@ -117,11 +123,11 @@ async function loadTeam() {
   document.title = `FRC ${team.team} ${team.name} | Worlds Appearance Tracker`;
   document.getElementById('teamNumber').textContent = `FRC TEAM ${team.team}`;
   document.getElementById('teamName').textContent = team.name || `Team ${team.team}`;
-  document.getElementById('teamLocation').textContent = [team.city, team.state_prov, team.country].filter(Boolean).join(', ');
+  document.getElementById('teamLocation').textContent = [team.city, team.state_prov, normalizeCountry(team.country)].filter(Boolean).join(', ');
   document.getElementById('teamState').textContent = team.state_prov || 'Not listed';
   document.getElementById('teamDistrict').textContent = team.district
     ? `${team.district} (${team.district_year || 'current season'})`
-    : 'No current district listed';
+    : 'No current district membership';
   document.getElementById('teamWorldsCount').textContent = String(team.worlds_count ?? years.length);
   document.getElementById('attendanceYears').textContent = years.length
     ? `Attended: ${years.join(', ')}`
@@ -131,10 +137,10 @@ async function loadTeam() {
   drawRankChart(worlds);
   renderResults(worlds);
 
-  if (!worlds.length || !team.state_prov || !team.district) {
+  if (!worlds.length || !team.state_prov) {
     const note = document.getElementById('dataNote');
     note.hidden = false;
-    note.textContent = 'Some details are missing from this dataset. Run the updated data workflow to add team location, current district, and Worlds rankings.';
+    note.textContent = 'Some event rankings or location details are missing from this dataset. Run the updated data workflow to refresh the available data.';
   }
 }
 
