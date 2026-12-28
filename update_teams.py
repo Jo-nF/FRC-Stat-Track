@@ -55,7 +55,10 @@ def tba_get_object(endpoint, api_key, missing_ok=False):
 
 def expect_type(payload, expected_type, endpoint):
     if not isinstance(payload, expected_type):
-        raise RuntimeError(f"Unexpected response from {endpoint}: expected {expected_type.__name__}")
+        raise RuntimeError(
+            f"Unexpected response from {endpoint}: "
+            f"expected {expected_type.__name__}"
+        )
     return payload
 
 
@@ -67,15 +70,26 @@ def is_worlds_event(event):
 def build_teams_data(api_key, start_year=1992, end_year=None):
     if end_year is None:
         end_year = date.today().year
+
     teams_map = {}
+
     for year in range(start_year, end_year + 1):
         events = tba_get(f"/events/{year}/simple", api_key)
+
         for event in (item for item in events if is_worlds_event(item)):
             event_key = event.get("key")
             if not event_key:
                 continue
-            event_teams = tba_get(f"/event/{event_key}/teams/simple", api_key)
-            rankings_data = tba_get_object(f"/event/{event_key}/rankings", api_key, missing_ok=True)
+
+            event_teams = tba_get(
+                f"/event/{event_key}/teams/simple",
+                api_key,
+            )
+            rankings_data = tba_get_object(
+                f"/event/{event_key}/rankings",
+                api_key,
+                missing_ok=True,
+            )
             rankings = rankings_data.get("rankings") or []
             rank_by_key = {
                 row.get("team_key"): row
@@ -87,79 +101,131 @@ def build_teams_data(api_key, start_year=1992, end_year=None):
                 team_number = team.get("team_number")
                 if not isinstance(team_number, int):
                     continue
-                entry = teams_map.setdefault(team_number, {
-                    "team": team_number,
-                    "name": team.get("nickname") or team.get("name") or f"Team {team_number}",
-                    "city": team.get("city") or "",
-                    "country": team.get("country") or "Unknown",
-                    "state_prov": team.get("state_prov") or "",
-                    "years_set": set(),
-                    "worlds": [],
-                })
-                # Keep the latest non-empty location data from the Worlds event roster.
+
+                entry = teams_map.setdefault(
+                    team_number,
+                    {
+                        "team": team_number,
+                        "name": (
+                            team.get("nickname")
+                            or team.get("name")
+                            or f"Team {team_number}"
+                        ),
+                        "city": team.get("city") or "",
+                        "country": team.get("country") or "Unknown",
+                        "state_prov": team.get("state_prov") or "",
+                        "years_set": set(),
+                        "worlds": [],
+                    },
+                )
+
+                # Keep the latest non-empty location data from a Worlds roster.
                 entry["city"] = team.get("city") or entry["city"]
-                entry["state_prov"] = team.get("state_prov") or entry["state_prov"]
+                entry["state_prov"] = (
+                    team.get("state_prov") or entry["state_prov"]
+                )
+
                 # A team can appear at more than one Championship event in a season.
                 entry["years_set"].add(year)
+
                 team_key = team.get("key") or f"frc{team_number}"
                 ranking = rank_by_key.get(team_key, {})
                 record = ranking.get("record") or {}
-                entry["worlds"].append({
-                    "year": year,
-                    "event_key": event_key,
-                    "event_name": event.get("name") or event.get("short_name") or event_key,
-                    "rank": ranking.get("rank"),
-                    "matches_played": ranking.get("matches_played"),
-                    "record": {
-                        "wins": record.get("wins"),
-                        "losses": record.get("losses"),
-                        "ties": record.get("ties"),
-                    } if record else None,
-                })
 
-    # Build current-season district membership from the district rosters in batches.
+                entry["worlds"].append(
+                    {
+                        "year": year,
+                        "event_key": event_key,
+                        "event_name": (
+                            event.get("name")
+                            or event.get("short_name")
+                            or event_key
+                        ),
+                        "rank": ranking.get("rank"),
+                        "matches_played": ranking.get("matches_played"),
+                        "record": {
+                            "wins": record.get("wins"),
+                            "losses": record.get("losses"),
+                            "ties": record.get("ties"),
+                        }
+                        if record
+                        else None,
+                    }
+                )
+
+    # Build current-season district membership from district rosters.
     district_by_team = {}
     districts = tba_get(f"/districts/{end_year}", api_key)
+
     for district in districts:
         district_key = district.get("key")
         if not district_key:
             continue
-        district_name = district.get("display_name") or district.get("name") or district.get("abbreviation") or district_key
-        for team_key in tba_get(f"/district/{district_key}/teams/keys", api_key):
+
+        district_name = (
+            district.get("display_name")
+            or district.get("name")
+            or district.get("abbreviation")
+            or district_key
+        )
+
+        team_keys = tba_get(
+            f"/district/{district_key}/teams/keys",
+            api_key,
+        )
+        for team_key in team_keys:
             district_by_team[team_key] = district_name
 
     result = []
+
     for team_number in sorted(teams_map):
         entry = teams_map[team_number]
         years = sorted(entry["years_set"])
-        worlds = sorted(entry["worlds"], key=lambda item: (item["year"], item["event_name"]))
+        worlds = sorted(
+            entry["worlds"],
+            key=lambda item: (item["year"], item["event_name"]),
+        )
         team_key = f"frc{team_number}"
-        result.append({
-            "team": entry["team"],
-            "team_key": team_key,
-            "name": entry["name"],
-            "city": entry["city"],
-            "country": entry["country"],
-            "state_prov": entry["state_prov"],
-            "district": district_by_team.get(team_key, ""),
-            "district_year": end_year,
-            "worlds_count": len(years),
-            "years": years,
-            "worlds": worlds,
-        })
+
+        result.append(
+            {
+                "team": entry["team"],
+                "team_key": team_key,
+                "name": entry["name"],
+                "city": entry["city"],
+                "country": entry["country"],
+                "state_prov": entry["state_prov"],
+                "district": district_by_team.get(team_key, ""),
+                "district_year": end_year,
+                "worlds_count": len(years),
+                "years": years,
+                "worlds": worlds,
+            }
+        )
+
     return result
 
 
 def write_teams_data(data, path=OUTPUT_FILE):
     if not data:
-        raise RuntimeError("The API returned no teams; refusing to replace the existing dataset.")
+        raise RuntimeError(
+            "The API returned no teams; refusing to replace the existing dataset."
+        )
+
     directory = os.path.dirname(os.path.abspath(path))
     temp_path = None
+
     try:
-        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=directory, delete=False) as file:
+        with tempfile.NamedTemporaryFile(
+            "w",
+            encoding="utf-8",
+            dir=directory,
+            delete=False,
+        ) as file:
             temp_path = file.name
             json.dump(data, file, indent=2, ensure_ascii=False)
             file.write("\n")
+
         os.replace(temp_path, path)
     finally:
         if temp_path and os.path.exists(temp_path):
@@ -169,7 +235,11 @@ def write_teams_data(data, path=OUTPUT_FILE):
 if __name__ == "__main__":
     key = load_api_key()
     if not key:
-        raise RuntimeError("Missing TBA_API_KEY environment variable or tba_api_key in config.json.")
+        raise RuntimeError(
+            "Missing TBA_API_KEY environment variable or "
+            "tba_api_key in config.json."
+        )
+
     teams_data = build_teams_data(key)
     write_teams_data(teams_data)
     print(f"Wrote {len(teams_data)} teams to {OUTPUT_FILE}")
