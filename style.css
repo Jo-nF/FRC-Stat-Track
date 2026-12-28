@@ -25,6 +25,7 @@ body {
 .site-header { margin-bottom: 20px; }
 .site-header h1 { margin: 0 0 6px; font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.02em; }
 .subtitle { margin: 0; color: var(--muted); font-size: .98rem; }
+.dataset-badge { display: inline-flex; align-items: center; margin-top: 10px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: .78rem; font-weight: 600; }
 
 .toolbar {
   display: grid;
@@ -133,6 +134,8 @@ tbody tr:hover { background: var(--row-hover); }
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .section-heading h2 { margin: 0; font-size: 1.2rem; }
 .section-heading p, .chart-caption, .attendance-years { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+.streak-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.streak-summary span { padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; background: #f8faff; color: var(--text); font-size: .86rem; }
 .chart-frame { min-width: 0; min-height: 120px; max-width: 100%; overflow-x: auto; }
 .chart-frame svg { display: block; width: 100%; min-width: 580px; height: auto; }
 #rankChart svg { min-width: 900px; }
