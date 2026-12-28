@@ -60,7 +60,7 @@ function drawRankChart(worlds) {
   const bottom = height - 42;
   const plotWidth = right - left;
   const slotWidth = plotWidth / ranked.length;
-  const barWidth = Math.max(5, Math.min(25, slotWidth - 6));
+  const barWidth = Math.max(9, Math.min(25, slotWidth - 6));
   const percentile = result => {
     const rank = Number(result.rank);
     const fieldSize = Number(result.division_size);
@@ -77,8 +77,11 @@ function drawRankChart(worlds) {
     const x = left + index * slotWidth + (slotWidth - barWidth) / 2;
     const barHeight = Math.max(2, (value / 100) * (bottom - top));
     const y = bottom - barHeight;
+    const labelInside = value >= 20;
+    const labelY = labelInside ? Math.min(bottom - 6, y + 13) : Math.max(top + 12, y - 5);
+    const labelClass = labelInside ? 'rank-bar-label inside' : 'rank-bar-label';
     const label = `${result.year}: place ${result.rank} of ${result.division_size}, ${value.toFixed(1)}% percentile${result.event_name ? ` at ${result.event_name}` : ''}`;
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="3" class="rank-bar"><title>${escapeHtml(label)}</title></rect>`;
+    return `<g><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="3" class="rank-bar"><title>${escapeHtml(label)}</title></rect><text x="${(x + barWidth / 2).toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="middle" class="${labelClass}">${Math.round(value)}%</text></g>`;
   }).join('');
   const tickIndices = [...new Set([0, Math.floor((ranked.length - 1) / 2), ranked.length - 1])];
   const ticks = tickIndices.map(index => {
@@ -86,7 +89,8 @@ function drawRankChart(worlds) {
     return `<text x="${x.toFixed(1)}" y="${height - 14}" text-anchor="middle" class="chart-label">${escapeHtml(ranked[index].year)}</text>`;
   }).join('');
 
-  chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Bar chart of Worlds division percentile by year. Higher bars indicate a better placement.">
+  chart.classList.add('rank-chart');
+  chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Bar chart of Worlds division percentile by year. Higher bars indicate a better placement. Each bar is labeled with the percentile.">
     ${grid}
     <line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" class="chart-axis" />
     ${bars}${ticks}
