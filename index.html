@@ -29,18 +29,33 @@
         <option value="15">15+ Worlds</option>
       </select>
 
+      <select id="worldsYearFilter" aria-label="Filter teams by Championship year">
+        <option value="all">All Championship Years</option>
+      </select>
+
+      <button type="button" id="compareBtn" class="btn-secondary" disabled>Compare teams (0)</button>
+
       <button type="button" id="resetBtn" class="btn-secondary">Reset</button>
+    </section>
+
+    <section id="comparisonPanel" class="comparison-panel" aria-labelledby="comparisonTitle" hidden>
+      <div class="comparison-heading">
+        <div><h2 id="comparisonTitle">Team comparison</h2><p>Attendance marks show the Championship years each selected team attended.</p></div>
+        <div class="comparison-actions"><button type="button" id="clearComparisonBtn" class="btn-secondary">Clear selected teams</button><button type="button" id="closeComparisonBtn" class="btn-secondary">Close comparison</button></div>
+      </div>
+      <div id="comparisonContent"></div>
     </section>
 
     <div class="status-bar" aria-live="polite">
       <span id="resultsCount">Loading teams…</span>
-      <span class="table-hint">Select a team row for details</span>
+      <span class="table-hint">Select a row for details; check up to 4 teams to compare</span>
     </div>
 
     <div class="table-wrap">
       <table aria-label="FRC teams and Championship appearances">
         <thead>
           <tr>
+            <th scope="col" class="col-compare">Compare</th>
             <th scope="col" class="col-num" data-sort="team" tabindex="0">Team # <span class="sort-indicator" aria-hidden="true"></span></th>
             <th scope="col" class="col-name" data-sort="name" tabindex="0">Team Name <span class="sort-indicator" aria-hidden="true"></span></th>
             <th scope="col" class="col-country" data-sort="country" tabindex="0">Country <span class="sort-indicator" aria-hidden="true"></span></th>
