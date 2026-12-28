@@ -24,8 +24,15 @@ function escapeHtml(value) {
   })[char]);
 }
 
+function normalizeCountry(value) {
+  const country = String(value || 'Unknown').trim();
+  return ['turkey', 'türkiye', 'turkiye', 'turkie'].includes(country.toLocaleLowerCase())
+    ? 'Türkiye'
+    : country || 'Unknown';
+}
+
 function populateCountries(data) {
-  const countries = [...new Set(data.map(team => String(team.country || 'Unknown')))]
+  const countries = [...new Set(data.map(team => normalizeCountry(team.country)))]
     .sort((a, b) => a.localeCompare(b));
 
   countryFilter.replaceChildren(new Option('All Countries', 'all'));
@@ -62,7 +69,7 @@ function renderTable() {
   const filtered = teams.filter(team => {
     const teamNum = String(team.team ?? '');
     const teamName = String(team.name ?? '').toLocaleLowerCase();
-    const country = String(team.country || 'Unknown');
+    const country = normalizeCountry(team.country);
     return (!query || teamNum.includes(query) || teamName.includes(query))
       && (selectedCountry === 'all' || country === selectedCountry)
       && Number(team.worlds_count || 0) >= minWorlds;
@@ -95,7 +102,7 @@ function renderTable() {
     return `<tr class="team-row" data-team-number="${teamNumber}" tabindex="0" aria-label="View team ${teamNumber} details">
       <td><strong>${escapeHtml(team.team ?? '')}</strong></td>
       <td>${escapeHtml(team.name ?? '')}</td>
-      <td>${escapeHtml(team.country || 'Unknown')}</td>
+      <td>${escapeHtml(normalizeCountry(team.country))}</td>
       <td><strong>${escapeHtml(team.worlds_count ?? 0)}</strong></td>
       <td><div class="years-list">${chips}</div></td>
     </tr>`;
