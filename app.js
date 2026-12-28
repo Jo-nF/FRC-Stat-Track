@@ -158,14 +158,48 @@ function renderComparison() {
     const years = Array.isArray(team.years) ? team.years.map(Number) : [];
     return `<tr><th scope="row"><a href="team.html?team=frc${encodeURIComponent(team.team)}">${escapeHtml(team.team)} · ${escapeHtml(team.name || `Team ${team.team}`)}</a></th><td>${escapeHtml(team.worlds_count ?? years.length)}</td><td>${escapeHtml(normalizeCountry(team.country))}</td><td>${years.length ? Math.min(...years) : '—'}</td><td>${years.length ? Math.max(...years) : '—'}</td><td>${consecutiveStreak(years)}</td></tr>`;
   }).join('');
-  const attendanceRows = attendedYears.map(year => `<tr><th scope="row">${year}</th>${chosen.map(team => {
+  const attendanceRows = attendedYears.map(year => `<tr><th scope="row"><button type="button" class="comparison-year-button" data-comparison-year="${year}" aria-label="Show Worlds results for ${year}">${year}</button></th>${chosen.map(team => {
     const attended = Array.isArray(team.years) && team.years.some(value => Number(value) === year);
     return `<td class="attendance-mark${attended ? ' is-attended' : ''}" aria-label="Team ${escapeHtml(team.team)} ${attended ? 'attended' : 'did not attend'} ${year}">${attended ? '✓' : '—'}</td>`;
   }).join('')}</tr>`).join('');
   comparisonContent.innerHTML = `<div class="table-wrap comparison-summary-wrap"><table class="comparison-table"><thead><tr><th>Team</th><th>Worlds appearances</th><th>Country</th><th>First year</th><th>Most recent year</th><th>Longest streak</th></tr></thead><tbody>${rows}</tbody></table></div>
     <h3 class="comparison-subtitle">Attendance by year</h3>
     <div class="table-wrap comparison-years-wrap"><table class="comparison-table comparison-years-table"><thead><tr><th scope="col">Year</th>${chosen.map(team => `<th scope="col">${escapeHtml(team.team)} · ${escapeHtml(team.name || `Team ${team.team}`)}</th>`).join('')}</tr></thead><tbody>${attendanceRows}</tbody></table></div>
-    <p class="comparison-legend">✓ attended · — no appearance listed · Longest streak counts consecutive Championship seasons.</p>`;
+    <p class="comparison-legend">✓ attended · — no appearance listed · Longest streak counts consecutive Championship seasons. Select a year for event details.</p>
+    <div id="comparisonYearDetails" class="comparison-year-details" aria-live="polite"></div>`;
+}
+
+function renderComparisonYearDetails(year) {
+  const chosen = teams.filter(team => selectedTeams.has(String(team.team)));
+  const details = document.getElementById('comparisonYearDetails');
+  if (!details) return;
+  const cards = chosen.map(team => {
+    const results = (Array.isArray(team.worlds) ? team.worlds : []).filter(result => Number(result.year) === year);
+    if (!results.length) {
+      const attended = Array.isArray(team.years) && team.years.some(value => Number(value) === year);
+      return `<article class="year-result-card"><h4>Team ${escapeHtml(team.team)} · ${escapeHtml(team.name || '')}</h4><p>${attended ? 'Attended this year, but event details are unavailable in the dataset.' : 'Did not attend this year.'}</p></article>`;
+    }
+    const events = results.map(result => {
+      const rank = Number(result.rank);
+      const fieldSize = Number(result.division_size);
+      const hasPlace = result.rank !== null && result.rank !== undefined && Number.isFinite(rank);
+      const hasField = result.division_size !== null && result.division_size !== undefined && Number.isFinite(fieldSize) && fieldSize > 0;
+      const place = hasPlace ? (hasField ? `${escapeHtml(result.rank)} of ${escapeHtml(result.division_size)}` : `${escapeHtml(result.rank)} (division size unavailable)`) : 'Unavailable';
+      const percentile = hasPlace && hasField
+        ? (fieldSize <= 1 ? 100 : ((fieldSize - rank) / (fieldSize - 1)) * 100).toFixed(1) + '%'
+        : 'Unavailable';
+      const record = result.record && result.record.wins !== null
+        ? `${result.record.wins ?? 0}–${result.record.losses ?? 0}–${result.record.ties ?? 0}`
+        : 'Unavailable';
+      const eventName = escapeHtml(result.event_name || result.event_key || 'Championship');
+      const eventLabel = result.event_key
+        ? `<a href="https://www.thebluealliance.com/event/${encodeURIComponent(result.event_key)}" target="_blank" rel="noopener noreferrer">${eventName}</a>`
+        : eventName;
+      return `<div class="year-event-result"><h5>${eventLabel}</h5><dl><div><dt>Place</dt><dd>${place}</dd></div><div><dt>Division percentile</dt><dd>${percentile}</dd></div><div><dt>Record</dt><dd>${record}</dd></div><div><dt>Matches</dt><dd>${result.matches_played == null ? 'Unavailable' : escapeHtml(result.matches_played)}</dd></div></dl></div>`;
+    }).join('');
+    return `<article class="year-result-card"><h4>Team ${escapeHtml(team.team)} · ${escapeHtml(team.name || '')}</h4>${events}</article>`;
+  }).join('');
+  details.innerHTML = `<h3>Worlds results for ${year}</h3><div class="year-result-grid">${cards}</div>`;
 }
 
 function openTeamPage(teamNumber) {
@@ -199,6 +233,11 @@ tableBody.addEventListener('keydown', event => {
   if (!row) return;
   event.preventDefault();
   openTeamPage(row.dataset.teamNumber);
+});
+
+comparisonContent.addEventListener('click', event => {
+  const yearButton = event.target.closest('[data-comparison-year]');
+  if (yearButton) renderComparisonYearDetails(Number(yearButton.dataset.comparisonYear));
 });
 
 function initColumnResizing() {
@@ -288,6 +327,9 @@ resetBtn.addEventListener('click', () => {
   countryFilter.value = 'all';
   minWorldsFilter.value = '0';
   worldsYearFilter.value = 'all';
+  selectedTeams.clear();
+  comparisonPanel.hidden = true;
+  updateCompareButton();
   if (pageSizeSelect) pageSize = Number(pageSizeSelect.value) || 100;
   currentPage = 1;
   renderTable();
