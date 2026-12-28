@@ -172,6 +172,22 @@ tbody tr:hover { background: var(--row-hover); }
 .comparison-years-table th:not(:first-child) { min-width: 150px; white-space: normal; }
 .attendance-mark { text-align: center; color: #98a2b3; }
 .attendance-mark.is-attended { color: var(--accent); font-weight: 800; font-size: 1.1rem; }
+.comparison-year-button { padding: 2px 5px; border: 0; border-radius: 5px; background: transparent; color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.comparison-year-button:hover, .comparison-year-button:focus-visible { background: var(--chip-bg); }
+.comparison-year-details { margin-top: 16px; }
+.comparison-year-details h3 { margin: 0 0 10px; font-size: 1.05rem; }
+.year-result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.year-result-card { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: #fbfcfe; }
+.year-result-card h4 { margin: 0 0 8px; font-size: .95rem; }
+.year-result-card p { margin: 0; color: var(--muted); font-size: .9rem; }
+.year-event-result + .year-event-result { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.year-event-result h5 { margin: 0 0 7px; font-size: .9rem; }
+.year-event-result h5 a { color: var(--accent); text-decoration: none; }
+.year-event-result h5 a:hover { text-decoration: underline; }
+.year-event-result dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; margin: 0; }
+.year-event-result dl div { min-width: 0; }
+.year-event-result dt { color: var(--muted); font-size: .76rem; }
+.year-event-result dd { margin: 1px 0 0; overflow-wrap: anywhere; font-size: .88rem; font-weight: 650; }
 
 @media (max-width: 720px) {
   .container { padding: 20px 12px 32px; }
