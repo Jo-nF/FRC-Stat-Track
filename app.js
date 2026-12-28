@@ -206,21 +206,24 @@ function openTeamPage(teamNumber) {
   window.location.href = `team.html?team=frc${encodeURIComponent(teamNumber)}`;
 }
 
-tableBody.addEventListener('click', event => {
+tableBody.addEventListener('change', event => {
   const checkbox = event.target.closest('.compare-checkbox');
-  if (checkbox) {
-    const teamNumber = checkbox.value;
-    if (checkbox.checked && selectedTeams.size >= 4) {
-      checkbox.checked = false;
-      return;
-    }
-    if (checkbox.checked) selectedTeams.add(teamNumber);
-    else selectedTeams.delete(teamNumber);
-    updateCompareButton();
-    if (!comparisonPanel.hidden) renderComparison();
-    renderTable();
+  if (!checkbox) return;
+  const teamNumber = checkbox.value;
+  if (checkbox.checked && selectedTeams.size >= 4) {
+    checkbox.checked = false;
     return;
   }
+  if (checkbox.checked) selectedTeams.add(teamNumber);
+  else selectedTeams.delete(teamNumber);
+  updateCompareButton();
+  tableBody.querySelectorAll('.compare-checkbox').forEach(box => {
+    box.disabled = selectedTeams.size >= 4 && !box.checked;
+  });
+  if (!comparisonPanel.hidden) renderComparison();
+});
+
+tableBody.addEventListener('click', event => {
   if (event.target.closest('a, button, input, select, textarea')) return;
   const row = event.target.closest('tr[data-team-number]');
   if (row) openTeamPage(row.dataset.teamNumber);
@@ -328,6 +331,10 @@ resetBtn.addEventListener('click', () => {
   minWorldsFilter.value = '0';
   worldsYearFilter.value = 'all';
   selectedTeams.clear();
+  tableBody.querySelectorAll('.compare-checkbox').forEach(checkbox => {
+    checkbox.checked = false;
+    checkbox.disabled = false;
+  });
   comparisonPanel.hidden = true;
   updateCompareButton();
   if (pageSizeSelect) pageSize = Number(pageSizeSelect.value) || 100;
