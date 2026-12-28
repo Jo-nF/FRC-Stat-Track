@@ -14,6 +14,7 @@
       <p id="teamNumber" class="team-kicker">FRC team</p>
       <h1 id="teamName">Loading team…</h1>
       <p id="teamLocation" class="subtitle"></p>
+      <span id="datasetRefreshBadge" class="dataset-badge">Loading dataset date…</span>
     </header>
 
     <section class="team-summary" aria-label="Team summary">
@@ -27,17 +28,18 @@
         <div><h2>Championship attendance</h2><p>Each highlighted season marks a Worlds appearance.</p></div>
       </div>
       <div id="attendanceChart" class="chart-frame"></div>
+      <div id="attendanceStreaks" class="streak-summary" aria-label="Attendance streaks"></div>
       <p id="attendanceYears" class="attendance-years"></p>
     </section>
 
     <section class="detail-panel">
       <div class="section-heading">
-        <div><h2>Worlds division rankings</h2><p>Place out of the division and qualification record at each Championship event.</p></div>
+        <div><h2>Division percentile</h2><p>Place out of the division and qualification record at each Championship event.</p></div>
       </div>
       <div id="rankChart" class="chart-frame"></div>
       <div class="table-wrap detail-table-wrap">
         <table aria-label="Worlds division results">
-          <thead><tr><th scope="col">Year</th><th scope="col">Championship event</th><th scope="col">Place in division</th><th scope="col">Percentile</th><th scope="col">Qualification record</th><th scope="col">Matches</th></tr></thead>
+          <thead><tr><th scope="col">Year</th><th scope="col">Championship event</th><th scope="col">Place in division</th><th scope="col">Division percentile</th><th scope="col">Qualification record</th><th scope="col">Matches</th></tr></thead>
           <tbody id="worldsResults"></tbody>
         </table>
       </div>
