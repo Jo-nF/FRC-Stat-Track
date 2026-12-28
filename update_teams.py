@@ -3,10 +3,11 @@ import os
 import tempfile
 import urllib.error
 import urllib.request
-from datetime import date
+from datetime import date, datetime, timezone
 
 BASE_URL = "https://www.thebluealliance.com/api/v3"
 OUTPUT_FILE = "teams.json"
+METADATA_FILE = "dataset_meta.json"
 
 
 def load_api_key():
@@ -241,6 +242,13 @@ def write_teams_data(data, path=OUTPUT_FILE):
             os.unlink(temp_path)
 
 
+def write_dataset_metadata(path=METADATA_FILE):
+    metadata = {"updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(metadata, file, indent=2)
+        file.write("\n")
+
+
 if __name__ == "__main__":
     key = load_api_key()
     if not key:
@@ -251,4 +259,5 @@ if __name__ == "__main__":
 
     teams_data = build_teams_data(key)
     write_teams_data(teams_data)
+    write_dataset_metadata()
     print(f"Wrote {len(teams_data)} teams to {OUTPUT_FILE}")
