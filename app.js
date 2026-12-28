@@ -16,6 +16,7 @@ const comparisonContent = document.getElementById('comparisonContent');
 const closeComparisonBtn = document.getElementById('closeComparisonBtn');
 const clearComparisonBtn = document.getElementById('clearComparisonBtn');
 const selectedTeams = new Set();
+let selectedComparisonYear = null;
 const resultsCount = document.getElementById('resultsCount');
 const pageSizeSelect = document.getElementById('pageSize');
 const pageStatus = document.getElementById('pageStatus');
@@ -158,7 +159,7 @@ function renderComparison() {
     const years = Array.isArray(team.years) ? team.years.map(Number) : [];
     return `<tr><th scope="row"><a href="team.html?team=frc${encodeURIComponent(team.team)}">${escapeHtml(team.team)} · ${escapeHtml(team.name || `Team ${team.team}`)}</a></th><td>${escapeHtml(team.worlds_count ?? years.length)}</td><td>${escapeHtml(normalizeCountry(team.country))}</td><td>${years.length ? Math.min(...years) : '—'}</td><td>${years.length ? Math.max(...years) : '—'}</td><td>${consecutiveStreak(years)}</td></tr>`;
   }).join('');
-  const attendanceRows = attendedYears.map(year => `<tr class="comparison-year-row" data-comparison-year="${year}"><th scope="row"><button type="button" class="comparison-year-button" aria-label="Show Worlds results and filter teams by ${year}">${year}</button></th>${chosen.map(team => {
+  const attendanceRows = attendedYears.map(year => `<tr class="comparison-year-row${selectedComparisonYear === year ? ' is-selected' : ''}" data-comparison-year="${year}"><th scope="row"><button type="button" class="comparison-year-button" aria-label="Show Worlds results and filter teams by ${year}">${year}</button></th>${chosen.map(team => {
     const attended = Array.isArray(team.years) && team.years.some(value => Number(value) === year);
     return `<td class="attendance-mark${attended ? ' is-attended' : ''}" aria-label="Team ${escapeHtml(team.team)} ${attended ? 'attended' : 'did not attend'} ${year}">${attended ? '✓' : '—'}</td>`;
   }).join('')}</tr>`).join('');
@@ -167,6 +168,7 @@ function renderComparison() {
     <div class="table-wrap comparison-years-wrap"><table class="comparison-table comparison-years-table"><thead><tr><th scope="col">Year</th>${chosen.map(team => `<th scope="col">${escapeHtml(team.team)} · ${escapeHtml(team.name || `Team ${team.team}`)}</th>`).join('')}</tr></thead><tbody>${attendanceRows}</tbody></table></div>
     <p class="comparison-legend">✓ attended · — no appearance listed · Longest streak counts consecutive Championship seasons. Select a year for event details.</p>
     <div id="comparisonYearDetails" class="comparison-year-details" aria-live="polite"></div>`;
+  if (selectedComparisonYear !== null) renderComparisonYearDetails(selectedComparisonYear);
 }
 
 function renderComparisonYearDetails(year) {
@@ -243,6 +245,7 @@ comparisonContent.addEventListener('click', event => {
   if (!yearRow) return;
   const year = Number(yearRow.dataset.comparisonYear);
   if (!Number.isInteger(year)) return;
+  selectedComparisonYear = year;
   worldsYearFilter.value = String(year);
   currentPage = 1;
   renderTable();
@@ -321,7 +324,19 @@ searchInput.addEventListener('input', () => {
 });
 countryFilter.addEventListener('change', () => { currentPage = 1; renderTable(); });
 minWorldsFilter.addEventListener('change', () => { currentPage = 1; renderTable(); });
-worldsYearFilter.addEventListener('change', () => { currentPage = 1; renderTable(); });
+worldsYearFilter.addEventListener('change', () => {
+  currentPage = 1;
+  selectedComparisonYear = worldsYearFilter.value === 'all' ? null : Number(worldsYearFilter.value);
+  renderTable();
+  if (!comparisonPanel.hidden) {
+    if (selectedComparisonYear === null) {
+      const details = document.getElementById('comparisonYearDetails');
+      if (details) details.replaceChildren();
+    } else {
+      renderComparisonYearDetails(selectedComparisonYear);
+    }
+  }
+});
 pageSizeSelect?.addEventListener('change', () => {
   pageSize = Number(pageSizeSelect.value) || 100;
   currentPage = 1;
@@ -337,6 +352,7 @@ resetBtn.addEventListener('click', () => {
   minWorldsFilter.value = '0';
   worldsYearFilter.value = 'all';
   selectedTeams.clear();
+  selectedComparisonYear = null;
   tableBody.querySelectorAll('.compare-checkbox').forEach(checkbox => {
     checkbox.checked = false;
     checkbox.disabled = false;
