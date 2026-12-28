@@ -150,6 +150,7 @@ def build_teams_data(api_key, start_year=1992, end_year=None):
                             or event_key
                         ),
                         "rank": ranking.get("rank"),
+                        "division_size": len(rankings) or len(event_teams),
                         "matches_played": ranking.get("matches_played"),
                         "record": {
                             "wins": record.get("wins"),
