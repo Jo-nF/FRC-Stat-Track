@@ -53,51 +53,62 @@ function drawRankChart(worlds) {
   }
 
   const width = 820;
-  const height = 220;
-  const left = 54;
-  const right = width - 24;
-  const top = 24;
-  const bottom = height - 38;
-  const firstYear = Math.min(...ranked.map(result => result.year));
-  const lastYear = Math.max(...ranked.map(result => result.year));
-  const xFor = year => firstYear === lastYear ? (left + right) / 2 : left + ((year - firstYear) / (lastYear - firstYear)) * (right - left);
-  // Normalize each placement against its own division size; 0% is first and 100% is last.
-  const placement = result => (Number(result.rank) - 1) / Math.max(1, Number(result.division_size) - 1);
-  const yFor = result => top + placement(result) * (bottom - top);
-  const points = ranked.map(result => `${xFor(result.year).toFixed(1)},${yFor(result).toFixed(1)}`);
-  const line = points.length > 1 ? `<polyline points="${points.join(' ')}" class="rank-line" />` : '';
-  const marks = ranked.map(result => {
-    const x = xFor(result.year);
-    const y = yFor(result);
-    const label = `${result.year}: ${result.rank} of ${result.division_size}${result.event_name ? ` at ${result.event_name}` : ''}`;
-    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" class="rank-point"><title>${escapeHtml(label)}</title></circle>`;
+  const height = 250;
+  const left = 66;
+  const right = width - 20;
+  const top = 20;
+  const bottom = height - 42;
+  const plotWidth = right - left;
+  const slotWidth = plotWidth / ranked.length;
+  const barWidth = Math.max(5, Math.min(25, slotWidth - 6));
+  const percentile = result => {
+    const rank = Number(result.rank);
+    const fieldSize = Number(result.division_size);
+    return fieldSize <= 1 ? 100 : ((fieldSize - rank) / (fieldSize - 1)) * 100;
+  };
+  const yFor = value => bottom - (value / 100) * (bottom - top);
+  const grid = [0, 25, 50, 75, 100].map(value => {
+    const y = yFor(value);
+    return `<line x1="${left}" y1="${y.toFixed(1)}" x2="${right}" y2="${y.toFixed(1)}" class="chart-grid" />
+      <text x="${left - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="chart-label">${value}%</text>`;
   }).join('');
-  const ticks = [...new Set([firstYear, Math.round((firstYear + lastYear) / 2), lastYear])].map(year => {
-    const x = xFor(year);
-    return `<text x="${x.toFixed(1)}" y="${height - 12}" text-anchor="middle" class="chart-label">${year}</text>`;
+  const bars = ranked.map((result, index) => {
+    const value = percentile(result);
+    const x = left + index * slotWidth + (slotWidth - barWidth) / 2;
+    const barHeight = Math.max(2, (value / 100) * (bottom - top));
+    const y = bottom - barHeight;
+    const label = `${result.year}: place ${result.rank} of ${result.division_size}, ${value.toFixed(1)}% percentile${result.event_name ? ` at ${result.event_name}` : ''}`;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barHeight.toFixed(1)}" rx="3" class="rank-bar"><title>${escapeHtml(label)}</title></rect>`;
+  }).join('');
+  const tickIndices = [...new Set([0, Math.floor((ranked.length - 1) / 2), ranked.length - 1])];
+  const ticks = tickIndices.map(index => {
+    const x = left + index * slotWidth + slotWidth / 2;
+    return `<text x="${x.toFixed(1)}" y="${height - 14}" text-anchor="middle" class="chart-label">${escapeHtml(ranked[index].year)}</text>`;
   }).join('');
 
-  chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Worlds division place per year, shown as rank out of the number of ranked teams.">
+  chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Bar chart of Worlds division percentile by year. Higher bars indicate a better placement.">
+    ${grid}
     <line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" class="chart-axis" />
-    <line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" class="chart-axis" />
-    <text x="${left - 10}" y="${top + 4}" text-anchor="end" class="chart-label">1st</text>
-    <text x="${left - 10}" y="${((top + bottom) / 2) + 4}" text-anchor="end" class="chart-label">middle</text>
-    <text x="${left - 10}" y="${bottom + 4}" text-anchor="end" class="chart-label">last</text>
-    ${line}${marks}${ticks}
+    ${bars}${ticks}
   </svg>
-  <p class="chart-caption">Each point is shown relative to its division size. Exact place appears in the tooltip and table.</p>`;
+  <p class="chart-caption">Percentile is the share of the division ranked below the team. Hover a bar for exact place and event.</p>`;
 }
 
 function renderResults(worlds) {
   const body = document.getElementById('worldsResults');
   if (!worlds.length) {
-    body.innerHTML = '<tr><td colspan="5" class="empty-state">The current dataset includes attendance years but not event rankings yet. Run the data update workflow to add rankings.</td></tr>';
+    body.innerHTML = '<tr><td colspan="6" class="empty-state">The current dataset includes attendance years but not event rankings yet. Run the data update workflow to add rankings.</td></tr>';
     return;
   }
 
   body.innerHTML = [...worlds].sort((a, b) => b.year - a.year || String(a.event_name).localeCompare(String(b.event_name)))
     .map(result => {
       const record = result.record;
+      const percentile = result.division_size && result.rank != null
+        ? (Number(result.division_size) <= 1
+          ? 100
+          : ((Number(result.division_size) - Number(result.rank)) / (Number(result.division_size) - 1)) * 100)
+        : null;
       const recordText = record && record.wins !== null
         ? `${record.wins ?? 0}–${record.losses ?? 0}–${record.ties ?? 0}`
         : '—';
@@ -109,6 +120,7 @@ function renderResults(worlds) {
         <td>${escapeHtml(result.year)}</td>
         <td>${eventCell}</td>
         <td>${result.rank == null ? '—' : (result.division_size ? `${escapeHtml(result.rank)} of ${escapeHtml(result.division_size)}` : `${escapeHtml(result.rank)} (division size unavailable)`)}</td>
+        <td>${percentile == null ? '—' : `${percentile.toFixed(1)}%`}</td>
         <td>${recordText}</td>
         <td>${result.matches_played == null ? '—' : escapeHtml(result.matches_played)}</td>
       </tr>`;
@@ -153,6 +165,6 @@ async function loadTeam() {
 loadTeam().catch(error => {
   document.getElementById('teamName').textContent = 'Team details unavailable';
   document.getElementById('teamLocation').textContent = error.message;
-  document.getElementById('worldsResults').innerHTML = '<tr><td colspan="5" class="empty-state">Could not load team details. Return to the tracker and try again.</td></tr>';
+  document.getElementById('worldsResults').innerHTML = '<tr><td colspan="6" class="empty-state">Could not load team details. Return to the tracker and try again.</td></tr>';
   console.error('Could not load team details:', error);
 });
