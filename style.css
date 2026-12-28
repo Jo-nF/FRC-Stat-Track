@@ -129,12 +129,13 @@ tbody tr:hover { background: var(--row-hover); }
 .summary-card { display: flex; flex-direction: column; gap: 5px; padding: 16px; min-width: 0; }
 .summary-label { color: var(--muted); font-size: .83rem; }
 .summary-card strong { overflow-wrap: anywhere; font-size: 1.05rem; }
-.detail-panel { margin-top: 16px; padding: 18px; }
+.detail-panel { min-width: 0; margin-top: 16px; padding: 18px; }
 .section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .section-heading h2 { margin: 0; font-size: 1.2rem; }
 .section-heading p, .chart-caption, .attendance-years { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
-.chart-frame { min-height: 120px; overflow-x: auto; }
+.chart-frame { min-width: 0; min-height: 120px; max-width: 100%; overflow-x: auto; }
 .chart-frame svg { display: block; width: 100%; min-width: 580px; height: auto; }
+#rankChart svg { min-width: 900px; }
 .attendance-bar { fill: #dbe3f0; }
 .attendance-bar.attended { fill: var(--accent); }
 .chart-axis { stroke: #c8d1df; stroke-width: 1.5; }
@@ -142,8 +143,10 @@ tbody tr:hover { background: var(--row-hover); }
 .chart-grid { stroke: #e6ebf2; stroke-width: 1; }
 .rank-bar { fill: var(--accent); }
 .rank-bar:hover { fill: var(--accent-hover); }
+.rank-bar-label { fill: var(--accent-hover); font: 600 10px system-ui, sans-serif; }
+.rank-bar-label.inside { fill: #fff; }
 .chart-empty { padding: 24px 12px; color: var(--muted); text-align: center; }
-.detail-table-wrap { margin-top: 14px; }
+.detail-table-wrap { max-width: 100%; margin-top: 14px; overflow-x: auto; }
 .detail-table-wrap table { min-width: 760px; }
 .detail-table-wrap thead th { position: static; }
 .detail-table-wrap a { color: var(--accent); text-decoration: none; }
